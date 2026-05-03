@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Diet Planner — Personalized Nutrition</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<!-- ── Spinner ────────────────────────────────────────────────── -->
+<div id="spinner">
+  <div class="spinner-ring"></div>
+  <p class="spinner-label">Crafting your personalized plan…</p>
+</div>
+
+<!-- ── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="navbar-logo">🥗</div>
+    <span class="navbar-title">AI <span>Diet</span> Planner</span>
+  </a>
+  <span class="navbar-chip">Personalized Nutrition</span>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-tag">Science-backed meal planning</div>
+  <h1 class="hero-title">Your <em>perfect</em> diet,<br/>calculated for you</h1>
+  <p class="hero-sub">Fill in your details below and get a personalized 7-day meal plan with full nutritional breakdown.</p>
+</section>
+
+<!-- ── Form ───────────────────────────────────────────────────── -->
+<main class="container-main">
+
+  {% if error %}
+  <div class="alert-error">⚠ {{ error }}</div>
+  {% endif %}
+
+  <form id="diet-form" method="POST" action="/plan" novalidate>
+
+    <!-- ── Personal Details ──────────────────────────────────── -->
+    <div class="card spacer">
+      <div class="card-head">
+        <div class="card-head-icon icon-sage">👤</div>
+        <div class="card-head-text">
+          <h3>Personal Details</h3>
+          <p>Your basic biometric information</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid-2">
+
+          <div class="form-group">
+            <label class="form-label" for="age">Age (years)</label>
+            <div class="slider-wrap">
+              <input type="range" id="age_range" min="15" max="80" value="28"
+                     oninput="sync('age', this.value)">
+              <input type="number" id="age" name="age" class="slider-val"
+                     min="15" max="80" value="28"
+                     oninput="syncR('age', this.value)" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Gender</label>
+            <div class="pill-group">
+              <input type="radio" name="gender" id="g_male" value="male" checked>
+              <label for="g_male">♂ Male</label>
+              <input type="radio" name="gender" id="g_female" value="female">
+              <label for="g_female">♀ Female</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="weight">Weight (kg)</label>
+            <div class="slider-wrap">
+              <input type="range" id="weight_range" min="30" max="200" value="70"
+                     oninput="sync('weight', this.value)">
+              <input type="number" id="weight" name="weight" class="slider-val"
+                     min="30" max="200" value="70"
+                     oninput="syncR('weight', this.value)" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="height">Height (cm)</label>
+            <div class="slider-wrap">
+              <input type="range" id="height_range" min="140" max="220" value="170"
+                     oninput="sync('height', this.value)">
+              <input type="number" id="height" name="height" class="slider-val"
+                     min="140" max="220" value="170"
+                     oninput="syncR('height', this.value)" required>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Goals & Activity ──────────────────────────────────── -->
+    <div class="card spacer">
+      <div class="card-head">
+        <div class="card-head-icon icon-coral">🎯</div>
+        <div class="card-head-text">
+          <h3>Goals & Activity Level</h3>
+          <p>What do you want to achieve?</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid-2">
+
+          <div class="form-group">
+            <label class="form-label">Fitness Goal</label>
+            <div class="pill-group">
+              <input type="radio" name="goal" id="g_loss" value="weight_loss" checked>
+              <label for="g_loss">⬇ Weight Loss</label>
+              <input type="radio" name="goal" id="g_maint" value="maintenance">
+              <label for="g_maint">⚖ Maintenance</label>
+              <input type="radio" name="goal" id="g_gain" value="weight_gain">
+              <label for="g_gain">⬆ Weight Gain</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Activity Level</label>
+            <div class="pill-group">
+              <input type="radio" name="activity" id="a_low" value="low">
+              <label for="a_low">🪑 Low</label>
+              <input type="radio" name="activity" id="a_med" value="medium" checked>
+              <label for="a_med">🚶 Medium</label>
+              <input type="radio" name="activity" id="a_high" value="high">
+              <label for="a_high">🏃 High</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Dietary Preference</label>
+            <div class="pill-group">
+              <input type="radio" name="preference" id="p_veg" value="veg" checked>
+              <label for="p_veg">🥦 Vegetarian</label>
+              <input type="radio" name="preference" id="p_nonveg" value="non-veg">
+              <label for="p_nonveg">🍗 Non-Veg</label>
+              <input type="radio" name="preference" id="p_vegan" value="vegan">
+              <label for="p_vegan">🌱 Vegan</label>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Allergies & Food Preferences ─────────────────────── -->
+    <div class="card spacer">
+      <div class="card-head">
+        <div class="card-head-icon icon-gold">🌾</div>
+        <div class="card-head-text">
+          <h3>Allergies & Food Preferences</h3>
+          <p>Optional — helps us avoid unsuitable foods</p>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <div class="form-group" style="margin-bottom:1.5rem;">
+          <label class="form-label">Allergies / Restrictions</label>
+          <div class="check-grid">
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="gluten">
+              <div class="check-box"></div>
+              <span class="check-label">🌾 Gluten</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="dairy">
+              <div class="check-box"></div>
+              <span class="check-label">🥛 Dairy</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="egg">
+              <div class="check-box"></div>
+              <span class="check-label">🥚 Eggs</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="nuts">
+              <div class="check-box"></div>
+              <span class="check-label">🥜 Nuts</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="peanut">
+              <div class="check-box"></div>
+              <span class="check-label">🥜 Peanuts</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="allergies" value="fish">
+              <div class="check-box"></div>
+              <span class="check-label">🐟 Fish</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="available_foods">Available Food Items (optional)</label>
+          <input type="text" id="available_foods" name="available_foods"
+                 class="form-input"
+                 placeholder="e.g. rice, dal, chicken, banana, oats …"
+                 autocomplete="off">
+          <p style="font-size:0.75rem;color:var(--text-muted);margin-top:0.4rem;">
+            Comma-separated list of foods you have at home — we'll try to include them.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Submit ─────────────────────────────────────────────── -->
+    <button type="submit" class="btn-submit">
+      🥗 &nbsp; Generate My Personalized Diet Plan
+    </button>
+
+  </form>
+</main>
+
+<footer>
+  AI Diet Planner · Built with <span>♥</span> · Nutritional guidance powered by science
+</footer>
+
+<script>
+  /* ── Slider ↔ Input sync ───────────────────── */
+  function sync(id, val) {
+    document.getElementById(id).value = val;
+  }
+  function syncR(id, val) {
+    const r = document.getElementById(id + '_range');
+    if (r) r.value = val;
+  }
+
+  /* ── Form validation ───────────────────────── */
+  document.getElementById('diet-form').addEventListener('submit', function(e) {
+    const numFields = [
+      {id:'age',    min:15,  max:80},
+      {id:'weight', min:30,  max:200},
+      {id:'height', min:140, max:220},
+    ];
+
+    let valid = true;
+    numFields.forEach(({id, min, max}) => {
+      const el  = document.getElementById(id);
+      const val = parseFloat(el.value);
+      if (isNaN(val) || val < min || val > max) {
+        el.classList.add('invalid');
+        valid = false;
+      } else {
+        el.classList.remove('invalid');
+      }
+    });
+
+    if (!valid) { e.preventDefault(); return; }
+    document.getElementById('spinner').classList.add('show');
+  });
+</script>
+</body>
+</html>

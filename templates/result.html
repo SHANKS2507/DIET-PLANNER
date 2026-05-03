@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Diet Plan — AI Diet Planner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────────── -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <div class="navbar-logo">🥗</div>
+    <span class="navbar-title">AI <span>Diet</span> Planner</span>
+  </a>
+  <span class="navbar-chip">Your Plan</span>
+</nav>
+
+<!-- ── Result Hero ────────────────────────────────────────────── -->
+<section class="hero" style="padding-bottom:1.5rem;">
+  <div class="hero-tag">Plan ready</div>
+  <h1 class="hero-title" style="font-size:clamp(1.8rem,4vw,2.8rem);">
+    Your <em>personalised</em> meal plan
+  </h1>
+  <p class="hero-sub">
+    {{ user.goal }} plan for a {{ user.age }}-year-old {{ user.gender }}.
+    {{ user.preference }} · {{ user.activity }}.
+  </p>
+</section>
+
+<!-- ── Main content ───────────────────────────────────────────── -->
+<main class="container-wide">
+
+  <a href="/" class="btn-back">← Adjust my inputs</a>
+
+  <!-- User profile pills -->
+  <div class="user-pills">
+    <span class="user-pill">👤 {{ user.age }}y · {{ user.gender }}</span>
+    <span class="user-pill">⚖ {{ user.weight }} kg</span>
+    <span class="user-pill">📏 {{ user.height }} cm</span>
+    <span class="user-pill">🎯 <strong>{{ user.goal }}</strong></span>
+    <span class="user-pill">🏃 {{ user.activity }}</span>
+    <span class="user-pill">🥗 {{ user.preference }}</span>
+    {% if user.allergies %}
+    <span class="user-pill">🚫 No {{ user.allergies | join(', ') }}</span>
+    {% endif %}
+  </div>
+
+  <!-- ── Stats bar ─────────────────────────────────────────────── -->
+  <div class="stats-bar">
+
+    <div class="stat-card">
+      <div class="stat-label">BMI</div>
+      <div class="stat-value">{{ result.bmi.bmi }}</div>
+      <div class="stat-unit">Body Mass Index</div>
+      <span class="stat-badge
+        {% if result.bmi.category == 'Normal' %}badge-normal
+        {% elif result.bmi.category == 'Underweight' %}badge-under
+        {% elif result.bmi.category == 'Overweight' %}badge-over
+        {% else %}badge-obese{% endif %}">
+        {{ result.bmi.category }}
+      </span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Daily TDEE</div>
+      <div class="stat-value">{{ result.tdee }}</div>
+      <div class="stat-unit">kcal maintenance</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Target Calories</div>
+      <div class="stat-value" style="color:var(--coral);">{{ result.target_cal }}</div>
+      <div class="stat-unit">kcal / day goal</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Today's Intake</div>
+      <div class="stat-value">{{ result.today.total_cal }}</div>
+      <div class="stat-unit">kcal planned</div>
+      <div class="cal-bar-wrap">
+        <div class="cal-bar-labels">
+          <span>0</span><span>{{ result.target_cal }}</span>
+        </div>
+        <div class="cal-bar-track">
+          <div class="cal-bar-fill"
+               data-pct="{{ [((result.today.total_cal / result.target_cal) * 100)|int, 100]|min }}"
+               style="width:0%;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Today's Meal Plan ──────────────────────────────────────── -->
+  <div class="section-heading">
+    <h2>Today's Meal Plan</h2>
+    <span>Monday · {{ result.today.total_cal }} kcal</span>
+  </div>
+
+  <div class="meal-grid">
+
+    {% set meals_meta = [
+      ('breakfast', '🌅', 'Breakfast'),
+      ('lunch',     '☀️',  'Lunch'),
+      ('dinner',    '🌙', 'Dinner'),
+      ('snack',     '🍎', 'Snack'),
+    ] %}
+
+    {% for key, icon, label in meals_meta %}
+    {% set meal = result.today.meals[key] %}
+    <div class="meal-card">
+      <div class="meal-card-header {{ key }}">
+        <span class="meal-icon">{{ icon }}</span>
+        <div>
+          <div class="meal-type">{{ label }}</div>
+        </div>
+      </div>
+      <div class="meal-card-body">
+        {% if meal %}
+        <div class="meal-name">{{ meal.name }}</div>
+        <div class="meal-macros">
+          <span class="macro-pill pill-cal">🔥 {{ meal.cal }} kcal</span>
+          <span class="macro-pill pill-carbs">🌾 C: {{ meal.carbs }}g</span>
+          <span class="macro-pill pill-protein">💪 P: {{ meal.protein }}g</span>
+          <span class="macro-pill pill-fat">🫒 F: {{ meal.fat }}g</span>
+        </div>
+        {% else %}
+        <div style="color:var(--text-muted);font-size:0.88rem;">No suitable meal found for your preferences.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <!-- ── Macro targets ──────────────────────────────────────────── -->
+  <div class="card spacer">
+    <div class="card-head">
+      <div class="card-head-icon icon-coral">📊</div>
+      <div class="card-head-text">
+        <h3>Daily Macro Targets</h3>
+        <p>Recommended macronutrient distribution for {{ user.goal }}</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="macro-grid">
+
+        <!-- Carbs -->
+        {% set carb_pct  = ((result.today.total_carbs   / result.macros.carbs   * 100)|int) if result.macros.carbs   > 0 else 0 %}
+        {% set pro_pct   = ((result.today.total_protein / result.macros.protein * 100)|int) if result.macros.protein > 0 else 0 %}
+        {% set fat_pct   = ((result.today.total_fat     / result.macros.fat     * 100)|int) if result.macros.fat     > 0 else 0 %}
+
+        <div class="macro-item">
+          <div class="macro-circle">
+            <svg width="72" height="72" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#e8f0ea" stroke-width="6"/>
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#4a7c59" stroke-width="6"
+                      stroke-dasharray="{{ [carb_pct, 100]|min * 1.885 }} 188.5"
+                      stroke-linecap="round"/>
+            </svg>
+            <div class="macro-circle-text">{{ [carb_pct, 100]|min }}%</div>
+          </div>
+          <div class="macro-name">Carbohydrates</div>
+          <div class="macro-gram">{{ result.today.total_carbs }}g <small style="font-size:0.7rem;color:var(--text-muted);">/ {{ result.macros.carbs }}g</small></div>
+        </div>
+
+        <!-- Protein -->
+        <div class="macro-item">
+          <div class="macro-circle">
+            <svg width="72" height="72" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#fdeee8" stroke-width="6"/>
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#e8643a" stroke-width="6"
+                      stroke-dasharray="{{ [pro_pct, 100]|min * 1.885 }} 188.5"
+                      stroke-linecap="round"/>
+            </svg>
+            <div class="macro-circle-text">{{ [pro_pct, 100]|min }}%</div>
+          </div>
+          <div class="macro-name">Protein</div>
+          <div class="macro-gram">{{ result.today.total_protein }}g <small style="font-size:0.7rem;color:var(--text-muted);">/ {{ result.macros.protein }}g</small></div>
+        </div>
+
+        <!-- Fat -->
+        <div class="macro-item">
+          <div class="macro-circle">
+            <svg width="72" height="72" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#fdf3e3" stroke-width="6"/>
+              <circle cx="36" cy="36" r="30" fill="none" stroke="#c9933a" stroke-width="6"
+                      stroke-dasharray="{{ [fat_pct, 100]|min * 1.885 }} 188.5"
+                      stroke-linecap="round"/>
+            </svg>
+            <div class="macro-circle-text">{{ [fat_pct, 100]|min }}%</div>
+          </div>
+          <div class="macro-name">Healthy Fats</div>
+          <div class="macro-gram">{{ result.today.total_fat }}g <small style="font-size:0.7rem;color:var(--text-muted);">/ {{ result.macros.fat }}g</small></div>
+        </div>
+
+      </div>
+
+      <div class="tip-box">
+        <div class="tip-icon">💡</div>
+        <div class="tip-text">
+          <strong>Pro tip:</strong>
+          {% if result.goal == 'weight_loss' %}
+            Focus on high-protein foods to preserve muscle while in a calorie deficit. Stay well-hydrated (2–3L water/day) and aim for 7–8 hrs of sleep.
+          {% elif result.goal == 'weight_gain' %}
+            Eat every 3–4 hours and prioritise complex carbs around your workout window. Whole milk, nuts, and legumes are your friends.
+          {% else %}
+            Consistency is key. Spread your meals evenly through the day to keep energy stable and avoid unnecessary snacking.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Full 7-Day Weekly Table ────────────────────────────────── -->
+  <div class="card spacer">
+    <div class="card-head">
+      <div class="card-head-icon icon-sage">📅</div>
+      <div class="card-head-text">
+        <h3>7-Day Weekly Overview</h3>
+        <p>Full week meal plan — each day is unique</p>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0; overflow-x:auto;">
+      <table class="week-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>🌅 Breakfast</th>
+            <th>☀️ Lunch</th>
+            <th>🌙 Dinner</th>
+            <th>🍎 Snack</th>
+            <th>🔥 Calories</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in result.week %}
+          <tr class="{% if loop.index == 1 %}today-row{% endif %}">
+            <td>{{ day.day }}</td>
+            <td>{{ day.meals.breakfast.name if day.meals.breakfast else '—' }}</td>
+            <td>{{ day.meals.lunch.name     if day.meals.lunch     else '—' }}</td>
+            <td>{{ day.meals.dinner.name    if day.meals.dinner    else '—' }}</td>
+            <td>{{ day.meals.snack.name     if day.meals.snack     else '—' }}</td>
+            <td class="cal-cell">{{ day.total_cal }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── Nutrition Summary ──────────────────────────────────────── -->
+  <div class="card spacer">
+    <div class="card-head">
+      <div class="card-head-icon icon-gold">🧮</div>
+      <div class="card-head-text">
+        <h3>Weekly Nutritional Summary</h3>
+        <p>Averages across your 7-day plan</p>
+      </div>
+    </div>
+    <div class="card-body">
+      {% set avg_cal  = (result.week | map(attribute='total_cal')     | sum / 7) | int %}
+      {% set avg_carb = (result.week | map(attribute='total_carbs')   | sum / 7) | int %}
+      {% set avg_prot = (result.week | map(attribute='total_protein') | sum / 7) | int %}
+      {% set avg_fat  = (result.week | map(attribute='total_fat')     | sum / 7) | int %}
+
+      <div class="stats-bar" style="margin-bottom:0;">
+        <div class="stat-card">
+          <div class="stat-label">Avg Calories</div>
+          <div class="stat-value" style="color:var(--coral);">{{ avg_cal }}</div>
+          <div class="stat-unit">kcal/day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Carbs</div>
+          <div class="stat-value" style="color:var(--sage);">{{ avg_carb }}g</div>
+          <div class="stat-unit">per day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Protein</div>
+          <div class="stat-value" style="color:var(--coral);">{{ avg_prot }}g</div>
+          <div class="stat-unit">per day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Fat</div>
+          <div class="stat-value" style="color:var(--gold);">{{ avg_fat }}g</div>
+          <div class="stat-unit">per day</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  AI Diet Planner · Built with <span>♥</span> · Always consult a registered dietitian for medical nutrition therapy.
+</footer>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    /* Animate calorie progress bar */
+    document.querySelectorAll('.cal-bar-fill').forEach(el => {
+      const pct = el.dataset.pct || 0;
+      requestAnimationFrame(() => { el.style.width = pct + '%'; });
+    });
+  });
+</script>
+</body>
+</html>
